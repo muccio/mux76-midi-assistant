@@ -1,0 +1,14 @@
+build/
+build-*/
+dist/
+.DS_Store
+*.xcuserstate
+*.xcuserdata/
+.vscode/
+.idea/
+*.swp
+*.o
+*.a
+*.dylib
+*.vst3
+CMakeUserPresets.json

@@ -1,0 +1,42 @@
+name: Build & Test macOS VST3
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Ninja
+        run: brew install ninja
+
+      - name: Configure CMake (Universal arm64 + x86_64)
+        run: >
+          cmake -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DBUILD_TESTING=ON
+
+      - name: Build VST3 & Tests
+        run: cmake --build build --parallel
+
+      - name: Run harmonic_core Unit Tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Package macOS VST3 Release
+        run: ./scripts/package_macos_vst3.sh
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mux76-MIDI-Assistant-macOS-VST3
+          path: |
+            dist/*.zip
+            dist/*.sha256
