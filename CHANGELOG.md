@@ -2,6 +2,13 @@
 
 Tutte le modifiche rilevanti di **mux76 MIDI Assistant** sono documentate in questo file.
 
+## [0.1.1] - 2026-12-17
+
+### Risolto
+- Risolto crash `EXC_BAD_ACCESS` all'apertura della finestra editor in Cubase 15 (e altri host VST3): `setSize()` nel costruttore di `Mux76MidiAssistantEditor` invocava `resized()` prima che `captureDragPill_` e `progDragPill_` fossero allocati.
+- Aggiunti null-guard difensivi in `resized()` e `juce::Component::SafePointer` nei callback asincroni di `FileChooser`.
+- Eliminato il warning `-Wswitch-enum` su `VoicingProfile::Count`.
+
 ## [0.1.0] - 2026-12-17
 
 ### Aggiunto

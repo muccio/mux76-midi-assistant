@@ -45,3 +45,17 @@ target_link_libraries(mux76MidiAssistant
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags
 )
+
+if(BUILD_TESTING)
+    add_executable(vst3_smoke_test tests/PluginSmokeTest.cpp)
+    target_include_directories(vst3_smoke_test PRIVATE src)
+    target_compile_definitions(vst3_smoke_test PRIVATE JUCE_STANDALONE_APPLICATION=1)
+    target_link_libraries(vst3_smoke_test PRIVATE
+        mux76MidiAssistant
+        harmonic_core
+        juce::juce_audio_utils
+        juce::juce_dsp
+        juce::juce_gui_extra
+    )
+    add_test(NAME vst3_smoke_test COMMAND vst3_smoke_test)
+endif()

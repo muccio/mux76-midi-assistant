@@ -6,9 +6,6 @@ namespace mux76 {
 Mux76MidiAssistantEditor::Mux76MidiAssistantEditor(Mux76MidiAssistantProcessor& p)
     : AudioProcessorEditor(&p), processor_(p), keyboardStrip_(p) {
     setLookAndFeel(&lookAndFeel_);
-    setResizable(true, true);
-    setResizeLimits(960, 640, 1600, 1020);
-    setSize(1140, 730);
 
     // --- Header ---
     addAndMakeVisible(playBtn_);
@@ -52,9 +49,9 @@ Mux76MidiAssistantEditor::Mux76MidiAssistantEditor(Mux76MidiAssistantProcessor& 
     saveCapturedBtn_.onClick = [this]() {
         fileChooser_ = std::make_unique<juce::FileChooser>("Save Captured MIDI", juce::File::getSpecialLocation(juce::File::userDesktopDirectory), "*.mid");
         fileChooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles,
-            [this](const juce::FileChooser& fc) {
+            [safe = juce::Component::SafePointer<Mux76MidiAssistantEditor>(this)](const juce::FileChooser& fc) {
                 auto f = fc.getResult();
-                if (f != juce::File{}) processor_.exportCapturedMidiToFile(f.withFileExtension(".mid"));
+                if (safe && f != juce::File{}) safe->processor_.exportCapturedMidiToFile(f.withFileExtension(".mid"));
             });
     };
 
@@ -79,7 +76,7 @@ Mux76MidiAssistantEditor::Mux76MidiAssistantEditor(Mux76MidiAssistantProcessor& 
         s.setSliderStyle(juce::Slider::LinearHorizontal);
         s.setTextBoxStyle(juce::Slider::NoTextBox, true, 0, 0);
         s.setRange(minV, maxV, 0.01);
-        s.onValueChange = [&, cb]() { cb(s.getValue()); };
+        s.onValueChange = [slider = &s, callback = std::move(cb)]() { callback(slider->getValue()); };
     };
     setupMiniSlider(cutoffSlider_, cutoffLbl_, 0.05, 1.0, [this](double v) { processor_.setSynthCutoff(static_cast<float>(v)); });
     setupMiniSlider(gainSlider_, gainLbl_, 0.0, 1.3, [this](double v) { processor_.setSynthGain(static_cast<float>(v)); });
@@ -175,11 +172,11 @@ Mux76MidiAssistantEditor::Mux76MidiAssistantEditor(Mux76MidiAssistantProcessor& 
         fileChooser_ = std::make_unique<juce::FileChooser>("Import MIDI File for Chord Detection",
             juce::File::getSpecialLocation(juce::File::userDesktopDirectory), "*.mid;*.midi");
         fileChooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-            [this](const juce::FileChooser& fc) {
+            [safe = juce::Component::SafePointer<Mux76MidiAssistantEditor>(this)](const juce::FileChooser& fc) {
                 auto f = fc.getResult();
-                if (f.existsAsFile()) {
-                    processor_.importMidiFileForDetection(f);
-                    rebuildDetectedChordsUi();
+                if (safe && f.existsAsFile()) {
+                    safe->processor_.importMidiFileForDetection(f);
+                    safe->rebuildDetectedChordsUi();
                 }
             });
     };
@@ -449,29 +446,29 @@ Mux76MidiAssistantEditor::Mux76MidiAssistantEditor(Mux76MidiAssistantProcessor& 
         fileChooser_ = std::make_unique<juce::FileChooser>("Export Main Progression as MIDI",
             juce::File::getSpecialLocation(juce::File::userDesktopDirectory), "*.mid");
         fileChooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles,
-            [this](const juce::FileChooser& fc) {
+            [safe = juce::Component::SafePointer<Mux76MidiAssistantEditor>(this)](const juce::FileChooser& fc) {
                 auto f = fc.getResult();
-                if (f != juce::File{}) processor_.exportProgressionToMidiFile(f.withFileExtension(".mid"));
+                if (safe && f != juce::File{}) safe->processor_.exportProgressionToMidiFile(f.withFileExtension(".mid"));
             });
     });
     addSlotBtn(progSaveJsonBtn_, [this]() {
         fileChooser_ = std::make_unique<juce::FileChooser>("Save Progression JSON",
             juce::File::getSpecialLocation(juce::File::userDesktopDirectory), "*.json");
         fileChooser_->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles,
-            [this](const juce::FileChooser& fc) {
+            [safe = juce::Component::SafePointer<Mux76MidiAssistantEditor>(this)](const juce::FileChooser& fc) {
                 auto f = fc.getResult();
-                if (f != juce::File{}) f.withFileExtension(".json").replaceWithText(processor_.serializeStateToJson());
+                if (safe && f != juce::File{}) f.withFileExtension(".json").replaceWithText(safe->processor_.serializeStateToJson());
             });
     });
     addSlotBtn(progLoadJsonBtn_, [this]() {
         fileChooser_ = std::make_unique<juce::FileChooser>("Load Progression JSON",
             juce::File::getSpecialLocation(juce::File::userDesktopDirectory), "*.json");
         fileChooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-            [this](const juce::FileChooser& fc) {
+            [safe = juce::Component::SafePointer<Mux76MidiAssistantEditor>(this)](const juce::FileChooser& fc) {
                 auto f = fc.getResult();
-                if (f.existsAsFile()) {
-                    processor_.deserializeStateFromJson(f.loadFileAsString());
-                    syncControlsFromProcessor();
+                if (safe && f.existsAsFile()) {
+                    safe->processor_.deserializeStateFromJson(f.loadFileAsString());
+                    safe->syncControlsFromProcessor();
                 }
             });
     });
@@ -500,6 +497,9 @@ Mux76MidiAssistantEditor::Mux76MidiAssistantEditor(Mux76MidiAssistantProcessor& 
 
     syncControlsFromProcessor();
     updateActiveTabVisibility();
+    setResizable(true, true);
+    setResizeLimits(960, 640, 1600, 1020);
+    setSize(1140, 730);
     startTimerHz(30);
 }
 
@@ -806,6 +806,7 @@ void Mux76MidiAssistantEditor::paint(juce::Graphics& g) {
 }
 
 void Mux76MidiAssistantEditor::resized() {
+    if (getWidth() <= 0 || getHeight() <= 0) return;
     auto area = getLocalBounds();
 
     // 1. Header Bar (54 px)
@@ -822,7 +823,7 @@ void Mux76MidiAssistantEditor::resized() {
 
     captureBtn_.setBounds(header.removeFromLeft(96));
     header.removeFromLeft(5);
-    captureDragPill_->setBounds(header.removeFromLeft(96));
+    if (captureDragPill_) captureDragPill_->setBounds(header.removeFromLeft(96));
     header.removeFromLeft(5);
     saveCapturedBtn_.setBounds(header.removeFromLeft(70));
     header.removeFromLeft(8);
@@ -843,7 +844,7 @@ void Mux76MidiAssistantEditor::resized() {
     progStripLabel_.setBounds(progHeader.removeFromLeft(150));
     bindProgBtn_.setBounds(progHeader.removeFromLeft(86));
     progHeader.removeFromLeft(8);
-    progDragPill_->setBounds(progHeader.removeFromLeft(110));
+    if (progDragPill_) progDragPill_->setBounds(progHeader.removeFromLeft(110));
 
     bottom.removeFromTop(4);
     progSlotsContainer_.setBounds(bottom.removeFromTop(66));

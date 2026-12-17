@@ -30,6 +30,7 @@ inline std::string voicingProfileName(VoicingProfile p) {
         case VoicingProfile::Drop2:       return "Drop 2";
         case VoicingProfile::Drop3:       return "Drop 3";
         case VoicingProfile::Guitar:      return "Guitar";
+        case VoicingProfile::Count:
         default:                          return "Off (Root)";
     }
 }
